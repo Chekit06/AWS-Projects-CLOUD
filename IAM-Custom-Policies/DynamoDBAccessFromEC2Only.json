@@ -1,0 +1,25 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowDynamoDBFromEC2",
+      "Effect": "Allow",
+      "Action": "dynamodb:*",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {"aws:PrincipalType": "AssumedRole"},
+        "StringLike": {"aws:PrincipalArn": "arn:aws:iam::*:role/EC2DynamoDBRole*"}
+      }
+    },
+    {
+      "Sid": "DenyAllOtherDynamoDBAccess",
+      "Effect": "Deny",
+      "Action": "dynamodb:*",
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {"aws:PrincipalType": "AssumedRole"},
+        "StringNotLike": {"aws:PrincipalArn": "arn:aws:iam::*:role/EC2DynamoDBRole*"}
+      }
+    }
+  ]
+}

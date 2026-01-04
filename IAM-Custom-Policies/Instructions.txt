@@ -1,0 +1,5 @@
+1. Create the IAM role using EC2DynamoDBRole.json
+    This makes sure that only ec2 instances are allowed to assume this role and no other services
+2. Create a custom policy with strinklike and stringnotlike to ensure only the ec2 service can use temporary credential and no other services even if the creds gets leaked. (Second Layer for security)
+3. Attach the new policy to the role in the permission tab
+4. attach this IAM role during ec2 instance creation so it can assume this role.
