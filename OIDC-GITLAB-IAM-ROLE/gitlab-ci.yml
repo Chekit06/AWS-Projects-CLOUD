@@ -1,0 +1,33 @@
+stages:
+  - deploy
+
+deploy-to-eks:
+  stage: deploy
+  image: amazon/aws-cli:latest
+  before_script:
+    - apk add --no-cache kubectl helm jq curl
+  script:
+    # Assume IAM role via OIDC
+    - |
+      TOKEN=$(curl -s --request POST \
+        --header "Authorization: Bearer $CI_JOB_JWT_V2" \
+        --header "Content-Type: application/json" \
+        --data '{"jwt": "'$CI_JOB_JWT_V2'"}' \
+        https://gitlab.com/-/oauth/token | jq -r '.access_token')
+      
+      AWS_CREDS=$(aws sts assume-role-with-web-identity \
+        --role-arn $DEPLOY_ROLE_ARN \
+        --role-session-name gitlab-${CI_PIPELINE_ID} \
+        --web-identity-token $TOKEN \
+        --duration-seconds 3600 \
+        --query 'Credentials' --output json)
+      
+      export AWS_ACCESS_KEY_ID=$(echo $AWS_CREDS | jq -r '.AccessKeyId')
+      export AWS_SECRET_ACCESS_KEY=$(echo $AWS_CREDS | jq -r '.SecretAccessKey')
+      export AWS_SESSION_TOKEN=$(echo $AWS_CREDS | jq -r '.SessionToken')
+    
+    # Update kubeconfig and deploy
+    - aws eks update-kubeconfig --region us-east-1 --name your-cluster
+    - kubectl apply -f k8s/manifests/  # or helm upgrade -i your-app ./chart
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

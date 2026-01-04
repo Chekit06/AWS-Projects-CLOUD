@@ -1,0 +1,21 @@
+1. Create IAM OIDC provider
+    a. provider url: https://gitlab.com
+    b. audience:    https://gitlab.com
+
+2. Create IAM role with custom trust policy for Gitlab only access
+    a. trusted entity type: custom trust policy
+    b. Paste GitlabEKSDeployRole.json content (replace account and gitlab project specifics)
+    c. Attach permission policies like EKS full access 
+
+3. Map Role to EKS (RBAC access)
+eksctl create iamidentitymapping \
+  --cluster your-cluster \
+  --namespace default \
+  --arn arn:aws:iam::ACCOUNT:role/GitLabEKSDeployRole \
+  --group "system:masters"  # or custom RBAC role
+
+  This grants kubectl access to cluster in gitlab runner
+
+4. Gitlab Project Settings:
+    a. CICD->Variables
+    b. update DEPLOY_ROLE_ARN= arn:aws:iam::ACCOUNT:role/GitLabEKSDeployRole  (masked/protected)
